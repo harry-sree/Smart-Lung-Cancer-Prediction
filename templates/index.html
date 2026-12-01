@@ -1,0 +1,512 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Lung Cancer Prediction</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <h1>Smart Lung Cancer Prediction</h1>
+        <p>Machine Learning Based Healthcare Analytics</p>
+    </div>
+    <span class="status">ML Dashboard</span>
+</header>
+
+<main>
+
+    <section class="card upload-card">
+        <h2>Upload Your Own Dataset</h2>
+        <p class="upload-help">Upload a lung cancer dataset in CSV or Excel format. The system validates it and trains a separate set of 6 selected ML models without replacing the existing models.</p>
+
+        <form id="uploadForm" enctype="multipart/form-data">
+            <label for="datasetFile">Choose dataset file (.csv, .xlsx, .xls)</label>
+            <input type="file" id="datasetFile" name="dataset_file" accept=".csv,.xlsx,.xls" required>
+            <button type="submit" id="uploadButton">Upload Dataset &amp; Train Models</button>
+        </form>
+        <div id="uploadStatus" role="status" aria-live="polite"></div>
+
+        <div class="dataset-selector">
+            <label for="datasetSelector">Select active dataset</label>
+            <select id="datasetSelector">
+                {% for dataset in datasets %}
+                <option value="{{ dataset.id }}" {% if dataset.id == selected_dataset_id %}selected{% endif %}>
+                    {{ dataset.name if dataset.name is defined else dataset.original_filename }}
+                </option>
+                {% endfor %}
+            </select>
+            <p class="active-dataset">Currently selected: <strong>{{ active_dataset_name }}</strong></p>
+        </div>
+        <p class="upload-schema"><strong>Required columns:</strong> GENDER, AGE, SMOKING, YELLOW_FINGERS, ANXIETY, PEER_PRESSURE, CHRONIC_DISEASE, FATIGUE, ALLERGY, WHEEZING, ALCOHOL_CONSUMING, COUGHING, SHORTNESS_OF_BREATH, SWALLOWING_DIFFICULTY, CHEST_PAIN, LUNG_CANCER.</p>
+    </section>
+
+    {% if not results %}
+
+    <section class="card">
+        <h2>Models Not Trained</h2>
+        <p>The default model artifacts are not available. Check the Render build logs and confirm that the build command runs python train_default.py.</p>
+    </section>
+
+    {% else %}
+
+    <section class="stats">
+
+        <div class="stat">
+            <p>Original Records</p>
+            <h2>{{ results.dataset.original_records }}</h2>
+        </div>
+
+        <div class="stat">
+            <p>Clean Records</p>
+            <h2>{{ results.dataset.clean_records }}</h2>
+        </div>
+
+        <div class="stat">
+            <p>Duplicates Removed</p>
+            <h2>{{ results.dataset.duplicates_removed }}</h2>
+        </div>
+
+        <div class="stat">
+            <p>ML Algorithms</p>
+            <h2>{{ results.results|length }}</h2>
+        </div>
+
+    </section>
+
+    <section class="card">
+
+        <h2>Patient Information</h2>
+
+        <form id="predictionForm">
+
+            <div class="form-grid">
+
+                <label>Gender
+                    <select name="GENDER">
+                        <option value="M">Male</option>
+                        <option value="F">Female</option>
+                    </select>
+                </label>
+
+                <label>Age
+                    <input type="number" name="AGE" min="1" max="110" required>
+                </label>
+
+                <label>Smoking
+                    <select name="SMOKING">
+                        <option value="1">No</option>
+                        <option value="2">Yes</option>
+                    </select>
+                </label>
+
+                <label>Yellow Fingers
+                    <select name="YELLOW_FINGERS">
+                        <option value="1">No</option>
+                        <option value="2">Yes</option>
+                    </select>
+                </label>
+
+                <label>Anxiety
+                    <select name="ANXIETY">
+                        <option value="1">No</option>
+                        <option value="2">Yes</option>
+                    </select>
+                </label>
+
+                <label>Peer Pressure
+                    <select name="PEER_PRESSURE">
+                        <option value="1">No</option>
+                        <option value="2">Yes</option>
+                    </select>
+                </label>
+
+                <label>Chronic Disease
+                    <select name="CHRONIC_DISEASE">
+                        <option value="1">No</option>
+                        <option value="2">Yes</option>
+                    </select>
+                </label>
+
+                <label>Fatigue
+                    <select name="FATIGUE">
+                        <option value="1">No</option>
+                        <option value="2">Yes</option>
+                    </select>
+                </label>
+
+                <label>Allergy
+                    <select name="ALLERGY">
+                        <option value="1">No</option>
+                        <option value="2">Yes</option>
+                    </select>
+                </label>
+
+                <label>Wheezing
+                    <select name="WHEEZING">
+                        <option value="1">No</option>
+                        <option value="2">Yes</option>
+                    </select>
+                </label>
+
+                <label>Alcohol Consuming
+                    <select name="ALCOHOL_CONSUMING">
+                        <option value="1">No</option>
+                        <option value="2">Yes</option>
+                    </select>
+                </label>
+
+                <label>Coughing
+                    <select name="COUGHING">
+                        <option value="1">No</option>
+                        <option value="2">Yes</option>
+                    </select>
+                </label>
+
+                <label>Shortness of Breath
+                    <select name="SHORTNESS_OF_BREATH">
+                        <option value="1">No</option>
+                        <option value="2">Yes</option>
+                    </select>
+                </label>
+
+                <label>Swallowing Difficulty
+                    <select name="SWALLOWING_DIFFICULTY">
+                        <option value="1">No</option>
+                        <option value="2">Yes</option>
+                    </select>
+                </label>
+
+                <label>Chest Pain
+                    <select name="CHEST_PAIN">
+                        <option value="1">No</option>
+                        <option value="2">Yes</option>
+                    </select>
+                </label>
+
+            </div>
+
+            <label class="model-choice">
+                Machine Learning Algorithm
+
+                <select name="model">
+                    <option value="{{ results.best_model }}">
+                        Best Model - {{ results.best_model }}
+                    </option>
+
+                    {% for name in results.results %}
+                    <option value="{{ name }}">
+                        {{ name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <button type="submit" id="predictButton">
+                Predict
+            </button>
+
+        </form>
+
+        <div id="predictionResult"></div>
+
+        <p class="disclaimer">
+            This system is for academic demonstration only.
+            It cannot diagnose or rule out lung cancer.
+        </p>
+
+    </section>
+
+    <section class="card">
+
+        <h2>Best Performing Algorithm</h2>
+
+        <h3>{{ results.best_model }}</h3>
+
+        <p>
+            Selected using stratified cross-validation ROC-AUC (up to 5 folds).
+        </p>
+
+    </section>
+
+    <section class="card">
+
+        <h2>Machine Learning Model Comparison</h2>
+
+        <canvas id="modelChart"></canvas>
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Algorithm</th>
+                        <th>Accuracy</th>
+                        <th>Precision</th>
+                        <th>Recall</th>
+                        <th>F1 Score</th>
+                        <th>ROC-AUC</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for name, metric in results.results.items() %}
+
+                    <tr>
+                        <td>{{ name }}</td>
+                        <td>{{ metric.accuracy * 100 }}%</td>
+                        <td>{{ metric.precision * 100 }}%</td>
+                        <td>{{ metric.recall * 100 }}%</td>
+                        <td>{{ metric.f1_score * 100 }}%</td>
+                        <td>{{ metric.roc_auc }}</td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+    <section class="card">
+
+        <h2>Confusion Matrix</h2>
+
+        <label class="model-choice">
+            Select Algorithm
+
+            <select id="confusionSelect">
+
+                {% for name in results.confusion_matrices %}
+                <option value="{{ name }}">{{ name }}</option>
+                {% endfor %}
+
+            </select>
+
+        </label>
+
+        <div id="confusionMatrix"></div>
+
+    </section>
+
+    {% endif %}
+
+</main>
+
+<script>
+
+const results = {{ results|tojson if results else 'null' }};
+
+async function readApiResponse(response) {
+    const raw = await response.text();
+    let output;
+    try {
+        output = raw ? JSON.parse(raw) : {};
+    } catch (_error) {
+        const preview = raw.replace(/\s+/g, " ").slice(0, 240);
+        throw new Error(`Server returned a non-JSON response (HTTP ${response.status}). ${preview || "No response body."}`);
+    }
+    if (!response.ok) {
+        throw new Error(output.error || `Request failed (HTTP ${response.status}).`);
+    }
+    return output;
+}
+
+const uploadForm = document.getElementById("uploadForm");
+if (uploadForm) {
+    uploadForm.addEventListener("submit", async function(event) {
+        event.preventDefault();
+        const button = document.getElementById("uploadButton");
+        const status = document.getElementById("uploadStatus");
+        const fileInput = document.getElementById("datasetFile");
+        if (!fileInput.files.length) {
+            status.className = "upload-status error";
+            status.textContent = "Please choose a dataset file.";
+            return;
+        }
+        button.disabled = true;
+        button.textContent = "Uploading and training models...";
+        status.className = "upload-status";
+        status.textContent = "Please wait. Model training may take a few minutes.";
+        try {
+            const response = await fetch("/upload-dataset", { method: "POST", body: new FormData(uploadForm) });
+            const output = await readApiResponse(response);
+            status.className = "upload-status success";
+            status.textContent = `${output.message} File: ${output.dataset.original_filename}; records: ${output.dataset.records}.`;
+            window.location.reload();
+        } catch (error) {
+            status.className = "upload-status error";
+            status.textContent = error.message;
+        } finally {
+            button.disabled = false;
+            button.textContent = "Upload Dataset & Train Models";
+        }
+    });
+}
+
+const datasetSelector = document.getElementById("datasetSelector");
+if (datasetSelector) {
+    datasetSelector.addEventListener("change", async function() {
+        try {
+            const response = await fetch("/select-dataset", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ dataset_id: this.value })
+            });
+            await readApiResponse(response);
+            window.location.reload();
+        } catch (error) {
+            alert(error.message);
+        }
+    });
+}
+
+const form = document.getElementById("predictionForm");
+if (form) {
+    form.addEventListener("submit", async function(event) {
+        event.preventDefault();
+        const button = document.getElementById("predictButton");
+        const result = document.getElementById("predictionResult");
+        button.disabled = true;
+        button.textContent = "Processing...";
+        const data = Object.fromEntries(new FormData(form).entries());
+        try {
+            const response = await fetch("/predict", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+            const output = await readApiResponse(response);
+            result.className = "prediction-result";
+            result.textContent = "";
+            const heading = document.createElement("h2");
+            heading.textContent = `Model Output: ${output.prediction}`;
+            result.appendChild(heading);
+            [
+                `Algorithm: ${output.model}`,
+                `Predicted YES probability: ${output.probability}%`,
+                output.disclaimer
+            ].forEach(message => {
+                const paragraph = document.createElement("p");
+                paragraph.textContent = message;
+                result.appendChild(paragraph);
+            });
+        } catch (error) {
+            result.className = "prediction-result error";
+            result.textContent = error.message;
+        } finally {
+            button.disabled = false;
+            button.textContent = "Predict";
+        }
+    });
+}
+
+if (results) {
+
+    const names = Object.keys(results.results);
+
+    new Chart(document.getElementById("modelChart"), {
+
+        type: "bar",
+
+        data: {
+
+            labels: names,
+
+            datasets: [
+
+                {
+                    label: "Accuracy %",
+                    data: names.map(
+                        name => results.results[name].accuracy * 100
+                    )
+                },
+
+                {
+                    label: "Recall %",
+                    data: names.map(
+                        name => results.results[name].recall * 100
+                    )
+                },
+
+                {
+                    label: "F1 Score %",
+                    data: names.map(
+                        name => results.results[name].f1_score * 100
+                    )
+                }
+
+            ]
+
+        },
+
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+
+    });
+
+    const confusionSelect = document.getElementById("confusionSelect");
+
+    function showMatrix(name) {
+
+        const matrix = results.confusion_matrices[name];
+
+        document.getElementById("confusionMatrix").innerHTML = `
+
+            <table class="matrix">
+
+                <tr>
+                    <th>Actual / Predicted</th>
+                    <th>NO</th>
+                    <th>YES</th>
+                </tr>
+
+                <tr>
+                    <th>NO</th>
+                    <td>${matrix[0][0]}</td>
+                    <td>${matrix[0][1]}</td>
+                </tr>
+
+                <tr>
+                    <th>YES</th>
+                    <td>${matrix[1][0]}</td>
+                    <td>${matrix[1][1]}</td>
+                </tr>
+
+            </table>
+
+        `;
+
+    }
+
+    showMatrix(confusionSelect.value);
+
+    confusionSelect.addEventListener("change", function() {
+        showMatrix(this.value);
+    });
+
+}
+
+</script>
+
+</body>
+</html>
